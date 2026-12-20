@@ -14,7 +14,7 @@ app.get("/", (req, res) => {
     endpoints: [
       "GET /health",
       "GET /todos",
-      'POST /todos   {"title": "learn helm"}',
+      'POST /todos   {"title": "learn helm with argocd"}',
       "PUT /todos/:id/done",
       "DELETE /todos/:id",
     ],
