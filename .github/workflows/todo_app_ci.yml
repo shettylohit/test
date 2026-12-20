@@ -48,7 +48,7 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/todo-app:${{github.run_id}}
 
-  update-newtag-in-helm-chart:
+  update-newtag-in-helm-chart: # Updating the values  
     runs-on: ubuntu-latest
     needs: docker_build_push
 
@@ -66,8 +66,9 @@ jobs:
       run: |
         git config --global user.email "lohit321shetty@gmail.com"
         git config --global user.name "shettylohit"
-        git add helm/ecommerce-app-chart/values.yaml
+        git add helm/todo-app-chart/values.yaml
         git commit -m "Update tag in Helm chart"
         git push
+      
 
     
