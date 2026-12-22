@@ -1,41 +1,80 @@
-# nodejs-todo-api
+# Employee Management API (Python + FastAPI)
 
-Node.js (Express) application used for DevOps practice. Port: **3000** — Ingress host: **nodejs-todo.local**
+A REST API for managing employees and departments.
 
-Data is kept **in memory** on purpose (no database needed to practise DevOps).
-See the root README for the "what happens when I scale to 2 replicas?" exercise.
+## Requirements
 
-## Run locally
+Docker + Compose (recommended), or Python 3.12+ and PostgreSQL 16+.
+
+## Run with Docker
+
 ```bash
-npm install
-npm start
+docker compose up --build
 ```
 
-## Test
+API: `http://localhost:8002`
+Interactive API docs: `http://localhost:8002/docs`
+
 ```bash
-npm test
+curl http://localhost:8002/health
 ```
 
-## Docker
+## Run without Docker
+
+Create PostgreSQL database `employees`, user `employee`, password `employee_dev_password`, on port 5434. Or change `DATABASE_URL`.
+
 ```bash
-docker build -t nodejs-todo-api:local .
-docker run --rm -p 3000:3000 nodejs-todo-api:local
-curl localhost:3000/health
+python -m venv .venv
+source .venv/bin/activate       # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+export DATABASE_URL='postgresql://employee:employee_dev_password@localhost:5434/employees'
+uvicorn app.main:app --reload --port 8002
 ```
 
-## Kubernetes (plain manifests)
+## API examples
+
+List departments:
+
 ```bash
-kubectl apply -f k8s/
+curl http://localhost:8002/api/departments
 ```
 
-## Helm
+Create a department:
+
 ```bash
-helm install nodejs-todo-api ./helm/nodejs-todo-api
-helm upgrade nodejs-todo-api ./helm/nodejs-todo-api --set replicaCount=2
-helm uninstall nodejs-todo-api
+curl -X POST http://localhost:8002/api/departments \
+  -H 'Content-Type: application/json' -d '{"name":"Finance"}'
 ```
 
-## Argo CD
+Create an employee (use a valid department ID returned above):
+
 ```bash
-kubectl apply -f argocd/application.yaml
+curl -X POST http://localhost:8002/api/employees \
+  -H 'Content-Type: application/json' \
+  -d '{"first_name":"Asha","last_name":"Rao","email":"asha@example.com","job_title":"Platform Engineer","department_id":1}'
 ```
+
+List and filter employees:
+
+```bash
+curl http://localhost:8002/api/employees
+curl 'http://localhost:8002/api/employees?department_id=1'
+```
+
+Get, update and delete:
+
+```bash
+curl http://localhost:8002/api/employees/1
+curl -X PUT http://localhost:8002/api/employees/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"first_name":"Asha","last_name":"Rao","email":"asha@example.com","job_title":"Senior Platform Engineer","department_id":1}'
+curl -X DELETE http://localhost:8002/api/employees/1
+```
+
+## Tests
+
+```bash
+pytest
+```
+
+The application creates its tables and two starter departments at startup. FastAPI validates request bodies using Pydantic.
