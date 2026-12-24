@@ -1,29 +1,20 @@
+FROM python:3.12-slim
 
-# Builder stage
-FROM python:3.13-slim AS builder
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
+# Install dependencies first so Docker can cache this layer
 COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Install dependencies into a separate directory
-RUN pip install --no-cache-dir --target=/install -r requirements.txt
+COPY app.py .
 
-COPY app/ ./app/
+# Run as a non-root user
+RUN useradd --system --uid 1001 appuser
+USER appuser
 
-# Final stage
-FROM gcr.io/distroless/python3-debian13
-
-WORKDIR /app
-
-# Copy Python dependencies
-COPY --from=builder /install /usr/local/lib/python3.13/site-packages
-
-# Copy application
-COPY --from=builder /app /app
-
-EXPOSE 8002
-
-ENV PYTHONPATH=/usr/local/lib/python3.13/site-packages
-
-CMD ["-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002"]
+EXPOSE 5000
+# 1 worker on purpose: the app keeps its data in memory
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "app:app"]

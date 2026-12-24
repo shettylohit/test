@@ -1,80 +1,44 @@
-# Employee Management API (Python + FastAPI)
+# python-url-shortener
 
-A REST API for managing employees and departments.
+Python (Flask) application used for DevOps practice. Port: **5000** — Ingress host: **python-shortener.local**
 
-## Requirements
+Data is kept **in memory** on purpose (no database needed to practise DevOps).
+See the root README for the "what happens when I scale to 2 replicas?" exercise.
 
-Docker + Compose (recommended), or Python 3.12+ and PostgreSQL 16+.
-
-## Run with Docker
-
+## Run locally
 ```bash
-docker compose up --build
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements-dev.txt
+python app.py
 ```
 
-API: `http://localhost:8002`
-Interactive API docs: `http://localhost:8002/docs`
-
+## Test
 ```bash
-curl http://localhost:8002/health
-```
-
-## Run without Docker
-
-Create PostgreSQL database `employees`, user `employee`, password `employee_dev_password`, on port 5434. Or change `DATABASE_URL`.
-
-```bash
-python -m venv .venv
-source .venv/bin/activate       # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-export DATABASE_URL='postgresql://employee:employee_dev_password@localhost:5434/employees'
-uvicorn app.main:app --reload --port 8002
-```
-
-## API examples
-
-List departments:
-
-```bash
-curl http://localhost:8002/api/departments
-```
-
-Create a department:
-
-```bash
-curl -X POST http://localhost:8002/api/departments \
-  -H 'Content-Type: application/json' -d '{"name":"Finance"}'
-```
-
-Create an employee (use a valid department ID returned above):
-
-```bash
-curl -X POST http://localhost:8002/api/employees \
-  -H 'Content-Type: application/json' \
-  -d '{"first_name":"Asha","last_name":"Rao","email":"asha@example.com","job_title":"Platform Engineer","department_id":1}'
-```
-
-List and filter employees:
-
-```bash
-curl http://localhost:8002/api/employees
-curl 'http://localhost:8002/api/employees?department_id=1'
-```
-
-Get, update and delete:
-
-```bash
-curl http://localhost:8002/api/employees/1
-curl -X PUT http://localhost:8002/api/employees/1 \
-  -H 'Content-Type: application/json' \
-  -d '{"first_name":"Asha","last_name":"Rao","email":"asha@example.com","job_title":"Senior Platform Engineer","department_id":1}'
-curl -X DELETE http://localhost:8002/api/employees/1
-```
-
-## Tests
-
-```bash
+flake8 app.py test_app.py --max-line-length 100
 pytest
 ```
 
-The application creates its tables and two starter departments at startup. FastAPI validates request bodies using Pydantic.
+## Docker
+```bash
+docker build -t python-url-shortener:local .
+docker run --rm -p 5000:5000 python-url-shortener:local
+curl localhost:5000/health
+```
+
+## Kubernetes (plain manifests)
+```bash
+kubectl apply -f k8s/
+```
+
+## Helm
+```bash
+helm install python-url-shortener ./helm/python-url-shortener
+helm upgrade python-url-shortener ./helm/python-url-shortener --set replicaCount=2
+helm uninstall python-url-shortener
+```
+
+## Argo CD
+```bash
+kubectl apply -f argocd/application.yaml
+```
