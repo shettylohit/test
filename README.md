@@ -1,44 +1,83 @@
-# python-url-shortener
+# Inventory Management API (Java 21 + Spring Boot)
 
-Python (Flask) application used for DevOps practice. Port: **5000** — Ingress host: **python-shortener.local**
+A warehouse API for item records, stock adjustments and low-stock reporting.
 
-Data is kept **in memory** on purpose (no database needed to practise DevOps).
-See the root README for the "what happens when I scale to 2 replicas?" exercise.
+## Requirements
 
-## Run locally
+Docker + Compose (recommended), or JDK 21, Maven 3.9+ and PostgreSQL 16+.
+
+## Run with Docker
+
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements-dev.txt
-python app.py
+docker compose up --build
 ```
 
-## Test
+API: `http://localhost:8083`
+
 ```bash
-flake8 app.py test_app.py --max-line-length 100
-pytest
+curl http://localhost:8083/health
 ```
 
-## Docker
+## Run without Docker
+
+Create database `inventory`, user `inventory`, password `inventory_dev_password`, on port 5435. Or configure the Spring datasource environment variables.
+
 ```bash
-docker build -t python-url-shortener:local .
-docker run --rm -p 5000:5000 python-url-shortener:local
-curl localhost:5000/health
+mvn spring-boot:run
 ```
 
-## Kubernetes (plain manifests)
+The schema is initialized from `src/main/resources/schema.sql`.
+
+## API examples
+
+Create an item:
+
 ```bash
-kubectl apply -f k8s/
+curl -X POST http://localhost:8083/api/items \
+  -H 'Content-Type: application/json' \
+  -d '{"sku":"MON-001","name":"27 inch Monitor","quantity":12,"unitPrice":219.00}'
 ```
 
-## Helm
+List items and fetch one:
+
 ```bash
-helm install python-url-shortener ./helm/python-url-shortener
-helm upgrade python-url-shortener ./helm/python-url-shortener --set replicaCount=2
-helm uninstall python-url-shortener
+curl http://localhost:8083/api/items
+curl http://localhost:8083/api/items/1
 ```
 
-## Argo CD
+Adjust stock (positive or negative; stock cannot become negative):
+
 ```bash
-kubectl apply -f argocd/application.yaml
+curl -X PATCH http://localhost:8083/api/items/1/stock \
+  -H 'Content-Type: application/json' -d '{"change":-2}'
 ```
+
+Low-stock report:
+
+```bash
+curl 'http://localhost:8083/api/items/low-stock?threshold=5'
+```
+
+Update or delete:
+
+```bash
+curl -X PUT http://localhost:8083/api/items/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"sku":"MON-001","name":"27 inch Monitor Rev B","quantity":10,"unitPrice":229.00}'
+curl -X DELETE http://localhost:8083/api/items/1
+```
+
+## Tests
+
+```bash
+mvn test
+```
+
+## Configuration
+
+- `SERVER_PORT`
+- `SPRING_DATASOURCE_URL`
+- `SPRING_DATASOURCE_USERNAME`
+- `SPRING_DATASOURCE_PASSWORD`
+
+Spring Boot initializes the table at startup. For production, replace `schema.sql` initialization with Flyway or Liquibase migrations.
