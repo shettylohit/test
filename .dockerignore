@@ -1,3 +1,6 @@
 target
-.env
+k8s
+helm
+argocd
+*.md
 .git

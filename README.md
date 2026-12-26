@@ -1,83 +1,40 @@
-# Inventory Management API (Java 21 + Spring Boot)
+# java-quote-api
 
-A warehouse API for item records, stock adjustments and low-stock reporting.
+Java (Spring Boot) application used for DevOps practice. Port: **8080** — Ingress host: **java-quotes.local**
 
-## Requirements
+Data is kept **in memory** on purpose (no database needed to practise DevOps).
+See the root README for the "what happens when I scale to 2 replicas?" exercise.
 
-Docker + Compose (recommended), or JDK 21, Maven 3.9+ and PostgreSQL 16+.
-
-## Run with Docker
-
-```bash
-docker compose up --build
-```
-
-API: `http://localhost:8083`
-
-```bash
-curl http://localhost:8083/health
-```
-
-## Run without Docker
-
-Create database `inventory`, user `inventory`, password `inventory_dev_password`, on port 5435. Or configure the Spring datasource environment variables.
-
+## Run locally
 ```bash
 mvn spring-boot:run
 ```
 
-The schema is initialized from `src/main/resources/schema.sql`.
-
-## API examples
-
-Create an item:
-
+## Test
 ```bash
-curl -X POST http://localhost:8083/api/items \
-  -H 'Content-Type: application/json' \
-  -d '{"sku":"MON-001","name":"27 inch Monitor","quantity":12,"unitPrice":219.00}'
+mvn verify
 ```
 
-List items and fetch one:
-
+## Docker
 ```bash
-curl http://localhost:8083/api/items
-curl http://localhost:8083/api/items/1
+docker build -t java-quote-api:local .
+docker run --rm -p 8080:8080 java-quote-api:local
+curl localhost:8080/health
 ```
 
-Adjust stock (positive or negative; stock cannot become negative):
-
+## Kubernetes (plain manifests)
 ```bash
-curl -X PATCH http://localhost:8083/api/items/1/stock \
-  -H 'Content-Type: application/json' -d '{"change":-2}'
+kubectl apply -f k8s/
 ```
 
-Low-stock report:
-
+## Helm
 ```bash
-curl 'http://localhost:8083/api/items/low-stock?threshold=5'
+helm install java-quote-api ./helm/java-quote-api
+helm upgrade java-quote-api ./helm/java-quote-api --set replicaCount=2
+helm uninstall java-quote-api
 ```
 
-Update or delete:
-
+## Argo CD
 ```bash
-curl -X PUT http://localhost:8083/api/items/1 \
-  -H 'Content-Type: application/json' \
-  -d '{"sku":"MON-001","name":"27 inch Monitor Rev B","quantity":10,"unitPrice":229.00}'
-curl -X DELETE http://localhost:8083/api/items/1
+kubectl apply -f argocd/application.yaml
 ```
-
-## Tests
-
-```bash
-mvn test
-```
-
-## Configuration
-
-- `SERVER_PORT`
-- `SPRING_DATASOURCE_URL`
-- `SPRING_DATASOURCE_USERNAME`
-- `SPRING_DATASOURCE_PASSWORD`
-
-Spring Boot initializes the table at startup. For production, replace `schema.sql` initialization with Flyway or Liquibase migrations.
