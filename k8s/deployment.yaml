@@ -16,8 +16,7 @@ spec:
     spec:
       containers:
         - name: java-quote-api
-          # TODO: replace YOUR_DOCKERHUB_USERNAME (or run scripts/set-placeholders.sh)
-          image: YOUR_DOCKERHUB_USERNAME/java-quote-api:v1
+          image: lohitshetty/java-app:c-v1
           ports:
             - containerPort: 8080
           env:
